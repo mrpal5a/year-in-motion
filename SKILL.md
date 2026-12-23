@@ -32,6 +32,8 @@ python3 SKILL/scripts/check.py
 
 If it says MISSING, show the user the fix it prints and run it once they agree. If `~/.year-in-motion-venv` exists, use its Python for every script below, this check included (written here as `PY`).
 
+The first reel with trips also downloads about 80 MB of public map data, once. On a slow connection that takes several minutes, so tell the user and run it in the background.
+
 ## 3. Read the photos
 
 ```

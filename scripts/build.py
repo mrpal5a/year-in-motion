@@ -18,6 +18,15 @@ MOMENTS = ('colour', 'lights', 'mandala', 'confetti', 'snow', 'party')
 WORDS = dict(months='January February March April May June July August September October November December'.split(), weekdays=list('SMTWTFS'), days_with_a_photo='days with a photo', places='places', one_year='one year', party='dance', date='d M Y')
 
 class Stop(Exception): pass
+def colour_table(f, kind, n=33):
+    """turns phone HDR video into normal colours in any ffmpeg; the numbers were fitted to Apple's own conversion (hlg = iPhone; pq = some Android phones, same curve, not compared)"""
+    if f.exists(): return
+    v = np.linspace(0, 1, n); b, g, r = np.meshgrid(v, v, v, indexing='ij'); e = np.stack([r, g, b], -1).reshape(-1, 3)
+    if kind == 'pq': q = e ** (1 / 78.84375); d = (np.maximum(q - .8359375, 0) / (18.8515625 - 18.6875 * q)) ** (1 / .1593017578125) * 10000 / 203 * .32
+    else: s = np.where(e <= .5, e * e / 3, (np.exp((e - .55991073) / .17883277) + .28466892) / 12); d = 1.044 * s * np.maximum(s @ [.2627, .678, .0593], 1e-6)[:, None] ** -.11
+    d = np.maximum(d @ np.array([[1.6605, -.5876, -.0728], [-.1246, 1.1329, -.0083], [-.0182, -.1006, 1.1187]]).T, 0); k = lambda m: np.where(m <= .75, m, 1 - .25 * np.exp((.75 - m) / .25)); m = np.maximum(d.max(-1, keepdims=True), 1e-6)
+    f.parent.mkdir(parents=True, exist_ok=True); np.savetxt(f, np.clip(.94 * d * k(m) / m + .06 * k(d), 0, 1) ** (1 / 2.191), '%.5f', header=f'LUT_3D_SIZE {n}', comments='')
+
 def ink(c): r, g, b = (int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)); return '#fff' if .3 * r + .59 * g + .11 * b < .62 else '#17120f'
 def lighter(c, k=.22): return '#' + ''.join(f'{round(int(c[i:i + 2], 16) * (1 - k) + 255 * k):02x}' for i in (1, 3, 5))
 
@@ -142,8 +151,9 @@ class Reel:
     def clip(s, k):
         x = s.shots[k]; n = max(2, int(math.ceil(x['need'] / s.bps * FPS)) + 2); room = max(0, x['length'] - n / FPS - .1); t = min(x['start'], max(0, x['length'] - .3)) if x['start'] is not None else room * .35; out = s.P / 'media/clips' / k; note = out / 'made.json'; want = [x['src'], round(t, 2), n]
         if not note.exists() or json.loads(note.read_text())[:2] != want[:2] or json.loads(note.read_text())[2] < n:
-            out.mkdir(parents=True, exist_ok=True); size = "scale='if(gt(iw,ih),-2,1080)':'if(gt(iw,ih),1080,-2)'"; tone = 'zscale=t=linear:npl=100,tonemap=hable,zscale=t=bt709:m=bt709:p=bt709:r=tv,format=yuv420p,' if x['hdr'] and s.zscale else ''
-            r = prep.run('ffmpeg', '-v', 'error', '-y', '-ss', t, '-i', x['src'], '-frames:v', n, '-vf', f'fps={FPS},{tone}{size}', '-q:v', 3, out / '%04d.jpg')
+            out.mkdir(parents=True, exist_ok=True); size = "scale='if(gt(iw,ih),-2,1080)':'if(gt(iw,ih),1080,-2)'"; tone = ''
+            if x['hdr']: colour_table(out.parent / f"{x['hdr']}.cube", x['hdr']); tone = f"scale=in_color_matrix=bt2020:in_range=tv,format=gbrp10le,lut3d={x['hdr']}.cube,"; size += ':out_color_matrix=bt601:out_range=pc,format=yuvj420p'
+            r = prep.run('ffmpeg', '-v', 'error', '-y', '-ss', t, '-i', x['src'], '-frames:v', n, '-vf', f'fps={FPS},{tone}{size}', '-q:v', 3, out / '%04d.jpg', cwd=out.parent)
             for f in out.glob('*.jpg'):
                 if int(f.stem) > n: f.unlink()
             if not (out / '0001.jpg').exists(): raise Stop(f"{x['id']}: could not read this video at {t:.1f} s. {r.stderr.decode()[-160:]}")
@@ -213,8 +223,7 @@ def main():
         for q in R.scenes:
             for k in q['shots']: R.shots[k]['need'] = max(R.shots[k]['need'], q['d'] + 1 + (5 if q['look'] == 'party' else 0))
         if not a.dry:
-            R.zscale = b'zscale' in prep.run('ffmpeg', '-hide_banner', '-filters').stdout; vids = [k for k, x in R.shots.items() if x['video']]
-            if any(R.shots[k]['hdr'] for k in vids) and not R.zscale: print('note: this ffmpeg cannot convert HDR phone videos, their colours may look pale')
+            vids = [k for k, x in R.shots.items() if x['video']]
             with ThreadPoolExecutor(3) as ex: list(ex.map(R.clip, vids))
             if R.plan.get('signature'): R.signature()
     except Stop as e: sys.exit(f'Plan problem: {e}')

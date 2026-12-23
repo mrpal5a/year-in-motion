@@ -16,7 +16,7 @@ HERE, CACHE = Path(__file__).resolve().parent, Path.home() / '.cache/year-in-mot
 PHOTO, VIDEO = {'.jpg', '.jpeg', '.png', '.heic', '.heif', '.webp'}, {'.mp4', '.mov', '.m4v', '.avi', '.mkv', '.webm', '.3gp'}
 MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 
-def run(*a): return subprocess.run([str(x) for x in a], capture_output=True)
+def run(*a, cwd=None): return subprocess.run([str(x) for x in a], capture_output=True, cwd=cwd)
 
 def open_photo(path):
     try: return ImageOps.exif_transpose(Image.open(path))
@@ -59,7 +59,7 @@ def probe(path):
     m = re.match(r'([+-]\d+\.?\d*)([+-]\d+\.?\d*)', next((t for k, t in tags.items() if 'location' in k), ''))
     turn = next((abs(int(d['rotation'])) for d in v.get('side_data_list', []) if 'rotation' in d), 0)
     w, h = v['width'], v['height']
-    return dict(when=when, gps=[float(m[1]), float(m[2])] if m else None, length=float(j['format'].get('duration', 0)), w=h if turn in (90, 270) else w, h=w if turn in (90, 270) else h, hdr=v.get('color_transfer') in ('arib-std-b67', 'smpte2084'))
+    return dict(when=when, gps=[float(m[1]), float(m[2])] if m else None, length=float(j['format'].get('duration', 0)), w=h if turn in (90, 270) else w, h=w if turn in (90, 270) else h, hdr={'arib-std-b67': 'hlg', 'smpte2084': 'pq'}.get(v.get('color_transfer')))
 
 NAME = re.compile(r'(?<!\d)(20\d\d)[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?:[-_ .T]*([01]\d|2[0-3])[-_.]?([0-5]\d)[-_.]?([0-5]\d))?')
 def name_date(path):

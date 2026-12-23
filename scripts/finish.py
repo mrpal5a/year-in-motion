@@ -45,6 +45,8 @@ def main():
         if not S['song']: return 'no music'
         raw = ff('-v', 'error', '-i', O, '-ar', 22050, '-ac', 1, '-f', 'f32le', '-').stdout; y = np.frombuffer(raw, 'f4'); import librosa
         on = librosa.onset.onset_strength(y=y, sr=22050, hop_length=128, n_fft=1024); fps = 22050 / 128; b = (B - lo)[(B >= lo + 30) & (B < hi - 45)] / FPS; k = np.arange(-40, 41); near = np.array([on[np.clip((t * fps + k).round().astype(int), 0, len(on) - 1)] for t in b]).mean(0); off = float(k[near.argmax()] / fps * 1000)
+        low = librosa.onset.onset_strength(y=y, sr=22050, hop_length=128, n_fft=2048, fmax=160, n_mels=12); bass = lambda ts: np.mean([low[max(0, int(t * fps) - 4):int(t * fps) + 9].max(initial=0) for t in ts])
+        if len(b) > 4 and bass(b[:-1] + np.diff(b) / 2) > 1.25 * bass(b): bad.append('the cuts land between the beats, on the off-beat: run beats.py again')
         if abs(off) > 45: bad.append(f'the beat is {off:+.0f} ms away from the cuts')
         if abs(len(y) / 22050 - dur) > .08: bad.append(f'the sound is {len(y) / 22050:.2f} s, the picture {dur:.2f} s')
         l = re.findall(r'I:\s+(-?[\d.]+) LUFS', ff('-i', O, '-af', 'ebur128', '-f', 'null', '-').stderr.decode()); return f'music {off:+.0f} ms from the cuts (a frame is 33 ms), loudness {l[-1]} LUFS'

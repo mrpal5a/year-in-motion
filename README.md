@@ -32,11 +32,12 @@ Claude asks for everything else in one message: song, places and dates, home cit
 ## Try it without your photos
 
 ```
+cd ~/.claude/skills/year-in-motion
 python3 scripts/check.py
-python3 scripts/demo.py ~/Desktop/reel-demo
+~/.year-in-motion-venv/bin/python scripts/demo.py ~/Desktop/reel-demo
 ```
 
-The first line tells you what is missing. The second makes drawn photos, a simple song and a plan, and prints the commands to run.
+`check.py` tells you what is missing, and how to make that private Python. `demo.py` makes drawn photos, a simple song and a plan, and prints the commands to run.
 
 ## Good to know
 
@@ -45,6 +46,7 @@ The first line tells you what is missing. The second makes drawn photos, a simpl
 - **Tested on:** macOS with Apple silicon. The scripts also look for Chrome and fonts on Windows and Linux, but that has not been tested.
 - **Cut-outs:** on a Mac they use the built-in Vision tools (needs `xcode-select --install`). Elsewhere: `pip install rembg onnxruntime`. Without either, photos stay whole and the reel still works.
 - **Space:** allow about 15 GB free while it draws.
+- **First run:** about 80 MB of public map data is downloaded once, which can take a few minutes.
 
 ## Credits
 
