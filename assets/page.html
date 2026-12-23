@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:IT;src:url("InterTight.ttf");font-weight:100 900}
+*{margin:0;padding:0;box-sizing:border-box}html,body{width:1080px;height:1920px;overflow:hidden;background:#0b0b0c}
+body{-webkit-font-smoothing:antialiased}#root{position:absolute;inset:0;overflow:hidden}#root div,#root svg,#root img.a{position:absolute}img{display:block}
+</style></head><body><div id="root"></div><script src="data.js"></script><script src="engine.js"></script><script src="looks.js"></script><script src="custom.js"></script><script>
+window.ready=(async()=>{for(const w of[300,400,600,800])await document.fonts.load(w+' 100px IT');if(D.signature){sigImg=new Image();sigImg.src=D.signature;await sigImg.decode()}})();
+// draws frame n and answers only when every photo in it is really decoded, so no frame is saved half empty
+window.frame=async n=>{await ready;draw(n);await Promise.all([...document.querySelectorAll('#root img')].map(async i=>{try{await i.decode()}catch{throw Error('picture failed: '+i.src.slice(-70))}if(!i.naturalWidth)throw Error('picture empty: '+i.src.slice(-70))}));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return n};
+const q=new URLSearchParams(location.search).get('f');if(q)frame(+q);
+</script></body></html>
