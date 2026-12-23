@@ -53,3 +53,7 @@ python3 scripts/check.py
 - Place names: [GeoNames](https://www.geonames.org), CC BY 4.0
 - Maps: [Natural Earth](https://www.naturalearthdata.com), public domain
 - Font: [Inter Tight](https://github.com/rsms/inter), SIL Open Font License, see `assets/OFL.txt`
+
+## License
+
+[MIT](LICENSE). The font and the place names keep their own licenses, listed above.
