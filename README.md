@@ -2,6 +2,10 @@
 
 A Claude skill that turns your photos and videos into an animated reel of your year.
 
+![Preview: a title, a calendar, a 3D map flight and a person in front of big words](assets/preview.gif)
+
+*Made with drawn demo pictures. Your reel uses your own photos.*
+
 - Calendars that flip, spin and zoom to each date
 - 3D map flights from your home to every place you visited, anywhere in the world
 - People stepping in front of big words
